@@ -27,6 +27,7 @@
         <!-- (script 맨 하단 app.mount('#app'); 여기 아이디와 같아야 함) -->
          {{info}}
          <hr>
+         <button @click="fnEdit">수정</button>
          <button @click="fnRemove">삭제</button>
     </div>
 </body>
@@ -62,6 +63,11 @@
                         location.href = "list.html";
                     });
             },
+
+            fnEdit: function(){
+                const self = this;
+                location.href = "edit.html?stuNo="+self.stuNo;
+            }
 
         }, // methods
         mounted() {

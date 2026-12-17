@@ -26,6 +26,17 @@
         <!-- html. 반드시 id가 app인 태그 안에서 작업 -->
         <!-- (script 맨 하단 app.mount('#app'); 여기 아이디와 같아야 함) -->
 
+        <div>
+            <select v-model="sCategory">
+                <option value="">::전체::</option>
+                <option value="name">이름</option>
+                <option value="stuNo">학번</option>
+            </select>
+            검색어
+            <input type="text" v-model="keyword" @keyup.enter="fnList"">
+            <button @click="fnList">검색</button>
+        </div>
+
         <table>
             <tr>
                 <th>학번</th>
@@ -55,13 +66,15 @@
             return {
                 // 변수 - (key : value)
                 list: [],
+                keyword:"",
+                sCategory:"",
             };
         },
         methods: {
             // 함수(메소드) - (key : function())
             fnList: function () {
                 let self = this;
-                fetch(`http://localhost:3000/student`)
+                fetch(`http://localhost:3000/student?keyword=${self.keyword}&sCategory=${self.sCategory}`)
                     .then(res => res.json())
                     .then(json => self.list = json.list );
             },
