@@ -3,6 +3,13 @@ const cors = require('cors');
 const path = require('path');
 // const oracledb = require('oracledb');
 const db = require("./db");
+var QRCode = require('qrcode')
+var cron = require("node-cron");
+
+const studentRouter = require("./routes/student");
+const professorRouter = require("./routes/professor");
+const userRouter = require("./routes/user");
+const excelRouter = require("./routes/excel");
 
 const app = express();
 app.use(cors());
@@ -14,269 +21,66 @@ app.set('view engine', 'ejs');
 app.set('views', path.join(__dirname, '.')); // .은 경로
 
 
+// 엔드포인트
+app.get('/qrcode', async (req, res) => {
+    let qrCode = await QRCode.toDataURL('http://www.naver.com');
+    res.send(`<img src="${qrCode}" />`);
+
+});
+
+cron.schedule("0 9 * * 1-5", () => {
+    console.log("반복~~~~~~~~");
+    console.log(new Date().toLocaleTimeString());
+});
+
+// app.get('/excel', async (req, res) => {
+//     const workbook = new excelJs.Workbook();
+
+//     const sheet = workbook.addWorksheet("회원관리");
+//     // sheet.getCell("A1").value = "아이디";
+//     // sheet.getCell("B1").value = "이름";
+//     // sheet.getCell("C1").value = "나이";
+
+//     // sheet.getCell("A2").value = "test123";
+//     // sheet.getCell("B2").value = "홍길동";
+//     // sheet.getCell("C2").value = "21";
+
+//     sheet.addRow(["아이디", "이름", "나이"]);
+//     sheet.addRow(["hong", "홍길동", 30]);
+//     sheet.addRow(["kim", "김철수", 25]);
+    
+//     let users = [
+//         ["park", "박영희", 20],
+//         ["lee", "이수근", 35],
+//     ];
+
+//     sheet.addRows(users);
+
+//     await workbook.xlsx.writeFile("test.xslx");
+//     res.send("hello");
+// });
+
+
+
+
 let connection;
 
 
-// ====================== STUDENT ================================= //
-
-app.get('/student', async (req, res) => {
-  const { keyword, sCategory } = req.query;
-  try {
-    let query = `SELECT * FROM STUDENT`;
-    
-    if(sCategory && keyword && sCategory == "name"){
-      query += ` WHERE STU_NAME LIKE '%${keyword}%'`
-    }else if(sCategory && keyword && sCategory == "stuNo"){
-      query += ` WHERE STU_NO = '${keyword}'`;
-    }else if(keyword && !sCategory){
-      query += ` WHERE STU_NAME LIKE '%${keyword}%' or STU_NO = '${keyword}'`
-    }
-    console.log(query);
-    const result = await connection.execute(query);
-    const columnNames = result.metaData.map(column => column.name);
-    // 쿼리 결과를 JSON 형태로 변환
-    const rows = result.rows.map(row => {
-      // 각 행의 데이터를 컬럼명에 맞게 매핑하여 JSON 객체로 변환
-      const obj = {};
-      columnNames.forEach((columnName, index) => {
-        obj[columnName] = row[index];
-      });
-      return obj;
-    });
-    res.json({
-        result : "success",
-        list : rows
-    });
-  } catch (error) {
-    console.error('Error executing query', error);
-    res.status(500).send('Error executing query');
-  }
-});
-
-
-
-app.get('/student/:stuNo', async (req, res) => {
-  const { stuNo } = req.params;
-  try {
-    let query = `SELECT STU_NO AS "stuNo", STU_NAME AS "stuName", STU_DEPT as "stuDept", STU_GRADE as "stuGrade"
-             FROM STUDENT WHERE STU_NO = '${stuNo}'`
-
-    const result = await connection.execute(query);
-    const columnNames = result.metaData.map(column => column.name);
-
-    // 쿼리 결과를 JSON 형태로 변환
-    const rows = result.rows.map(row => {
-      // 각 행의 데이터를 컬럼명에 맞게 매핑하여 JSON 객체로 변환
-      const obj = {};
-      columnNames.forEach((columnName, index) => {
-        obj[columnName] = row[index];
-      });
-      return obj;
-    });
-    res.json({
-      result:"success",
-      info: rows[0]
-    });
-  } catch (error) {
-    console.error('Error executing query', error);
-    res.status(500).send('Error executing query');
-  }
-});
-
-
-app.delete('/student/:stuNo', async (req, res) => {
-  const { stuNo } = req.params;
-
-  try {
-    await connection.execute(
-      `DELETE FROM STUDENT WHERE STU_NO = :stuNno`,
-      [stuNo],
-      { autoCommit: true }
-    );
-    res.json({
-        result : "success"
-    });
-  } catch (error) {
-    console.error('Error executing delete', error);
-    res.status(500).send('Error executing delete');
-  }
-});
-
-
-
-
-
-app.post('/student', async (req, res) => {
-  const { stuNo, stuName, stuDept, stuGrade } = req.body;
-
-  try {
-    await connection.execute(
-      `INSERT INTO STUDENT(STU_NO, STU_NAME, STU_DEPT, STU_GRADE) 
-          VALUES(:stuNo, :stuName, :stuDept, :stuGrade)`,
-      [stuNo, stuName, stuDept, stuGrade],
-      { autoCommit: true }
-    );
-    res.json({
-        result : "success"
-    });
-  } catch (error) {
-    console.error('Error executing delete', error);
-    res.status(500).send('Error executing delete');
-  }
-});
-
-
-
-
-
-app.put('/student/:stuNo', async (req, res) => {
-  const {stuNo} = req.params;
-  const { stuName, stuDept, stuGrade } = req.body;
-
-  try {
-    await connection.execute(
-      `UPDATE STUDENT SET STU_NAME = :stuName, STU_DEPT = :stuDept, STU_GRADE = :stu_grade WHERE STU_NO = :stuNo`,
-      [stuName, stuDept, stuGrade, stuNo],
-      { autoCommit: true }
-    );
-    res.json({
-        result : "success"
-    });
-  } catch (error) {
-    console.error('Error executing delete', error);
-    res.status(500).send('Error executing delete');
-  }
-});
-
-
-// ====================== STUDENT ================================= //
-
-
-
-// ====================== PROFESSOR ================================= //
-
-app.get('/professor', async (req, res) => {
-  const { } = req.query;
-  try {
-    const result = await connection.execute(`SELECT  P.PROFNO as "profNo", P.NAME as "profName", P.POSITION as "position", D.DNAME as "dname", D.DEPTNO as "deptNo" FROM  PROFESSOR P JOIN DEPARTMENT D ON P.DEPTNO = D.DEPTNO`);
-    const columnNames = result.metaData.map(column => column.name);
-    // 쿼리 결과를 JSON 형태로 변환
-    const rows = result.rows.map(row => {
-      // 각 행의 데이터를 컬럼명에 맞게 매핑하여 JSON 객체로 변환
-      const obj = {};
-      columnNames.forEach((columnName, index) => {
-        obj[columnName] = row[index];
-      });
-      return obj;
-    });
-    res.json({
-        result : "success",
-        list : rows
-    });
-  } catch (error) {
-    console.error('Error executing query', error);
-    res.status(500).send('Error executing query');
-  }
-});
-
-
-app.get('/professor/:profNo', async (req, res) => {
-  const { profNo } = req.params;
-  try {
-    let query = `SELECT
-                  PROFNO as "profNo", NAME as "profName", POSITION as "position", DEPTNO as "deptNo" 
-                 FROM PROFESSOR WHERE PROFNO = '${profNo}'`
-    
-    const result = await connection.execute(query);
-    const columnNames = result.metaData.map(column => column.name);
-
-    // 쿼리 결과를 JSON 형태로 변환
-    const rows = result.rows.map(row => {
-      // 각 행의 데이터를 컬럼명에 맞게 매핑하여 JSON 객체로 변환
-      const obj = {};
-      columnNames.forEach((columnName, index) => {
-        obj[columnName] = row[index];
-      });
-      return obj;
-    });
-    res.json({
-      result:"success",
-      info: rows[0]
-    });
-  } catch (error) {
-    console.error('Error executing query', error);
-    res.status(500).send('Error executing query');
-  }
-});
-
-
-app.delete('/professor/:profNo', async (req, res) => {
-  const { profNo } = req.params;
-
-  try {
-    await connection.execute(
-      `DELETE FROM PROFESSOR WHERE PROFNO = :profNo`,
-      [profNo],
-      { autoCommit: true }
-    );
-    res.json({
-        result : "success"
-    });
-  } catch (error) {
-    console.error('Error executing delete', error);
-    res.status(500).send('Error executing delete');
-  }
-});
-
-
-app.post('/professor', async (req, res) => {
-  const { profNo, profName, profDept, position } = req.body;
-
-  try {
-    await connection.execute(
-      `INSERT INTO PROFESSOR(PROFNO, NAME, DEPTNO, POSITION) 
-          VALUES(:profNo, :profName, :profDept, :position)`,
-      [profNo, profName, profDept, position],
-      { autoCommit: true }
-    );
-    res.json({
-        result : "success"
-    });
-  } catch (error) {
-    console.error('Error executing delete', error);
-    res.status(500).send('Error executing delete');
-  }
-});
-
-
-app.put('/professor/:profNo', async (req, res) => {
-  const {profNo} = req.params;
-  const { profName, deptNo, position } = req.body;
-
-  console.log("=================");
-  console.log(profName, deptNo, position, profNo);
-  try {
-    await connection.execute(
-      `UPDATE PROFESSOR SET NAME = :profName, DEPTNO = :deptNo, POSITION = :position WHERE PROFNO = :profNo`,
-      [profName, deptNo, position, profNo],
-      { autoCommit: true }
-    );
-    res.json({
-        result : "success"
-    });
-  } catch (error) {
-    console.error('Error executing delete', error);
-    res.status(500).send('Error executing delete');
-  }
-});
-
-// ====================== PROFESSOR ================================= //
-
-async function startServer(){
+async function startServer() {
     // 서버 시작
 
     await db.init();
     connection = await db.getConnection();
+
+    studentRouter.setConnection(connection);
+    professorRouter.setConnection(connection);
+    userRouter.setConnection(connection);
+    excelRouter.setConnection(connection);
+
+    app.use("/student", studentRouter);
+    app.use("/professor", professorRouter);
+    app.use("/user", userRouter);
+    app.use("/excel", excelRouter);
 
     app.listen(3000, () => {
         console.log('Server is running on port 3000');

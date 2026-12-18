@@ -39,12 +39,16 @@
 
         <table>
             <tr>
+                <th></th>
                 <th>학번</th>
                 <th>이름</th>
                 <th>학과</th>
                 <th>학년</th>
             </tr>
             <tr v-for="item in list">
+                <td>
+                    <input type="checkbox" v-model="chk" :value="item.STU_NO">
+                </td>
                 <td>{{item.STU_NO}}</td>
                 <td>
                     <a href="javascript:;" @click="fnView(item.STU_NO)">
@@ -56,6 +60,15 @@
 
             </tr>
         </table>
+        <div>
+            <a href="add.html">
+                <button>
+                    등록
+                </button>
+            </a>
+
+            <button @click="fnRemove">삭제</button>
+        </div>
     </div>
 </body>
 </html>
@@ -68,6 +81,7 @@
                 list: [],
                 keyword:"",
                 sCategory:"",
+                chk: [],
             };
         },
         methods: {
@@ -81,7 +95,32 @@
 
             fnView: function(stuNo){
                 location.href = "view.html?stuNo="+stuNo;
+            },
+
+            fnRemove: function(){
+                const self = this;
+                console.log(self.chk);
+
+                fetch(`http://localhost:3000/student/students`,{
+                    method: "DELETE",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({
+                        chk: self.chk
+                    })
+                })
+                    .then(res => res.json())
+                    .then(json => {
+                        if(json.result = "success"){
+                            alert("삭제 성공");
+                            self.fnList();
+                        }
+                        
+                        
+                    });
             }
+
         }, // methods
         mounted() {
             // 처음 시작할 때 실행되는 부분

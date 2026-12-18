@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document</title>
+    <script src="https://code.jquery.com/jquery-3.7.1.js" integrity="sha256-eKhayi8LEQwp4NKxN+CfCh+3qOVUtJn3QNZ0TciWLP4=" crossorigin="anonymous"></script>
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <style>
+        table, tr, td, th{
+            border : 1px solid black;
+            border-collapse: collapse;
+            padding : 5px 10px;
+            text-align: center;
+        }
+        th{
+            background-color: beige;
+        }
+        tr:nth-child(even){
+            background-color: azure;
+        }
+    </style>
+</head>
+<body>
+    <div id="app">
+        <!-- html. 반드시 id가 app인 태그 안에서 작업 -->
+        <!-- (script 맨 하단 app.mount('#app'); 여기 아이디와 같아야 함) -->
+          <div>
+            아이디 :
+            <input type="text" v-model="userId" placeholder="유저아이디" @keydown="lockSubmitBtn">
+            <button @click="fnCheckDupId">중복체크</button>
+         </div>
+         
+         <div>
+            비밀번호 :
+            <input type="password" v-model="userPwd" placeholder="비밀번호">
+         </div>
+         
+         <div>
+            이름
+            <input type="text" v-model="userName" placeholder="이름">
+         </div>
+
+         <div>
+            성별
+            <select v-model="gender">
+                <option value="M">남자</option>
+                <option value="F">여자</option>
+            </select>
+         </div>
+
+         <div>
+            <button @click="fnJoin" :disabled="!submitEnabled">가입하기</button>
+         </div>
+    </div>
+</body>
+</html>
+
+<script>
+    const app = Vue.createApp({
+        data() {
+            return {
+                // 변수 - (key : value)
+                userId:"",
+                userPwd:"",
+                userName:"",
+                gender:"M",
+                submitEnabled: false,
+            };
+        },
+        methods: {
+            // 함수(메소드) - (key : function())
+            fnList: function () {
+                let self = this;
+                
+            },
+
+            fnJoin: function(){
+                const self = this;
+
+                fetch(`http://localhost:3000/user/join`, {
+                    method:"POST",
+                    headers:{
+                        "Content-Type" : "application/json"
+                    },
+                    body:JSON.stringify({
+                        userId: self.userId,
+                        userPwd: self.userPwd,
+                        userName: self.userName,
+                        gender: self.gender
+                    })
+                })
+                    .then(res => res.json())
+                    .then(josn => {
+                        // console.log(json);
+                        alert("가입 성공");
+                        location.href = "login.html";
+                    })
+                    .catch(err => {
+                        console.log(err)
+                        alert("에러 발생");
+                    })
+            },
+            fnCheckDupId: function(){
+                const self = this;
+
+                fetch(`http://localhost:3000/user/check-duplication-id?userId=${self.userId}`)
+                    .then(res => res.json())
+                    .then(json => {
+                        if(json.duplicated){
+                            alert("중복되는 아이디입니다");
+                            self.submitEnabled = false;
+                        }else{
+                            alert("사용가능한 아이디입니다.");
+                            self.submitEnabled = true;
+                        }
+                    })
+                    .catch(err => console.log(err));
+            },
+            lockSubmitBtn: function(){
+                const self = this;
+                console.log('a');
+                self.submitEnabled = false;
+            }
+        }, // methods
+        mounted() {
+            // 처음 시작할 때 실행되는 부분
+            const self = this
+        }
+    });
+
+    app.mount('#app');
+</script>
